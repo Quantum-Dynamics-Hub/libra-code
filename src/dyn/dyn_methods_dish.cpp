@@ -14,6 +14,9 @@
     
 */
 
+#include <cmath>
+#include <stdexcept>
+
 #include "Surface_Hopping.h"
 #include "Energy_and_Forces.h"
 #include "dyn_decoherence.h"
@@ -31,18 +34,16 @@ using namespace libspecialfunctions;
 namespace libdyn{
 
 
-vector<int> decoherence_event(MATRIX& coherence_time, MATRIX& coherence_interval, int decoherence_event_option, Random& rnd){
+vector<int> decoherence_event(MATRIX& coherence_time, MATRIX& coherence_interval, int decoherence_event_option, double dt, Random& rnd){
 /**
-  For each trajectory, check which adiabatic states have evolved longer than decoherence times.
-  In the case that multiple states have done this, we select only one randomly.
-  
-  coherence_time - MATRIX(nst, ntraj) - for each state is how long has that state resided in a coherence evolution
-  coherence_interval - MATRIX(1, ntraj) - for each trajectory - what is the longest coherence time in the system
-  decoherence_event_option : 0 - compare the coherence time counter with the decoherence time (simplified DISH)
-                             1 - compare the coherence time counter with the time drawn from the exponential distribution
-                                 with the parameter lambda = 1/decoherence time - this distribution corresponds to 
-                                 the statistics of wait times between the Poisson-distributed events (decoherence)
-                                 This is what the original DISH meant to do 
+  For each trajectory, identify eligible decoherence channels and select at most one.
+  coherence_time - MATRIX(nst, ntraj): accumulated coherent age (atomic units).
+  coherence_interval - MATRIX(nst, ntraj): channel lifetime tau (atomic units).
+  decoherence_event_option: 0 - deterministic comparison of age with tau.
+                            1 - Bernoulli event with probability 1-exp(-dt/tau).
+  dt - timestep in atomic units; required by stochastic option 1.
+  Rates are frozen over the step. The stochastic branch does not use age.
+  Selecting only one eligible channel still limits simultaneous events.
   Return:
   For each trajectory:
   The selection of the states which will experience decoherence events (collapse or projection out)
@@ -50,6 +51,9 @@ vector<int> decoherence_event(MATRIX& coherence_time, MATRIX& coherence_interval
 
 */
 
+  if(decoherence_event_option==1 && (!std::isfinite(dt) || dt < 0.0)){
+    throw std::invalid_argument("decoherence_event: timestep must be finite and nonnegative");
+  }
   int i,traj;
   int ntraj = coherence_time.n_cols;
   int nst = coherence_time.n_rows; 
@@ -66,13 +70,20 @@ vector<int> decoherence_event(MATRIX& coherence_time, MATRIX& coherence_interval
     /// Determine all basis states that may decohere at this point
     for(i=0;i<nst;i++){
 
-      /// The state i has evolved coherently for longer than the coherence interval
-      /// so it has to experience a decoherence event 
-      double tau = 0.0;
-      if(decoherence_event_option==0){  tau = coherence_interval.get(i, traj); }
-      else if(decoherence_event_option==1){  tau = rnd.exponential(1.0/coherence_interval.get(i, traj)); }
-        
-      if(coherence_time.get(i, traj) >= tau ) {     which_decohere.push_back(i);    }
+      double tau = coherence_interval.get(i, traj);
+      bool event = false;
+      if(decoherence_event_option==0){
+        event = coherence_time.get(i, traj) >= tau;
+      }
+      else if(decoherence_event_option==1){
+        if(!(tau > 0.0)){
+          throw std::invalid_argument("decoherence_event: stochastic lifetime must be positive");
+        }
+        double probability = -std::expm1(-dt / tau);
+        event = rnd.uniform(0.0, 1.0) < probability;
+      }
+      if(event){ which_decohere.push_back(i); }
+
     }
 
     if(which_decohere.size()>0){
@@ -81,7 +92,7 @@ vector<int> decoherence_event(MATRIX& coherence_time, MATRIX& coherence_interval
       vector<int> selection(1,0);
       //randperm(which_decohere.size(), 1, selection);
       randperm(1, which_decohere.size(), selection);
-      res[traj] = selection[0];
+      res[traj] = which_decohere[selection[0]];
     }
 
   }// for traj
@@ -92,7 +103,7 @@ vector<int> decoherence_event(MATRIX& coherence_time, MATRIX& coherence_interval
 
 vector<int> decoherence_event(MATRIX& coherence_time, MATRIX& coherence_interval, Random& rnd){
 
-  return decoherence_event(coherence_time, coherence_interval, 0, rnd);
+  return decoherence_event(coherence_time, coherence_interval, 0, 0.0, rnd);
 
 }
 vector<int> dish(dyn_variables& dyn_var, nHamiltonian& ham, 
@@ -135,7 +146,7 @@ vector<int> dish(dyn_variables& dyn_var, nHamiltonian& ham,
     /// If the decohered_states[traj] == -1, this means no basis states on the trajectory traj
     /// have experienced the decoherence event, othervise the variable will contain an index of 
     /// such state for each trajectory
-    vector<int> decohered_states( decoherence_event(coherence_time, coherence_interval, prms.dish_decoherence_event_option, rnd) );
+    vector<int> decohered_states( decoherence_event(coherence_time, coherence_interval, prms.dish_decoherence_event_option, prms.dt, rnd) );
 
 //    cout<<"coherence_time = \n"; coherence_time.show_matrix();
 //    cout<<"Decohered states \n";
@@ -326,7 +337,7 @@ void dish_rev2023(dyn_variables& dyn_var, nHamiltonian& ham,
   }
 
   // Determine the if any state may be subject to decoherence event
-  vector<int> decohered_states( decoherence_event(coherence_time, coherence_interval, prms.dish_decoherence_event_option, rnd) );
+  vector<int> decohered_states( decoherence_event(coherence_time, coherence_interval, prms.dish_decoherence_event_option, prms.dt, rnd) );
 
 
   // Handle
