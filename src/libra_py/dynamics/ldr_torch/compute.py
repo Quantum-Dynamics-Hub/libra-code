@@ -74,6 +74,10 @@ class ldr_tdse_solver_multistate:
     ``rho_adi_all`` are initialized to None as placeholders for a future
     electronic density-matrix calculation. Spatial densities are abs(psi)**2.
     Without potential_fn, only native-center adiabatic amplitudes exist.
+
+    Include "s_nucl", "t_nucl", "s_elec", "S", "H", or "U" in
+    properties_to_save to write these matrices. Otherwise their saved entries
+    are empty lists.
     """
 
     def __init__(self, params):
@@ -632,10 +636,10 @@ class ldr_tdse_solver_multistate:
                      "qgrid":self.qgrid,
                      "nstates":self.nstates,
                      "istate":self.istate,
-                     "s_nucl":self.s_nucl,
-                     "t_nucl":self.t_nucl,
+                     "s_nucl":self.s_nucl if "s_nucl" in self.properties_to_save else [],
+                     "t_nucl":self.t_nucl if "t_nucl" in self.properties_to_save else [],
                      "E":self.E,
-                     "s_elec":self.s_elec,
+                     "s_elec":self.s_elec if "s_elec" in self.properties_to_save else [],
                      "eigvecs": self.eigvecs,
                      "psi_r_dia": self.psi_r_dia,
                      "psi_r_adi": self.psi_r_adi,
@@ -643,9 +647,9 @@ class ldr_tdse_solver_multistate:
                      "psi_r_adi_all": self.psi_r_adi_all,
                      "rho_dia_all": self.rho_dia_all,
                      "rho_adi_all": self.rho_adi_all,
-                     "S":self.S,
-                     "H":self.H,
-                     "U":self.U,
+                     "S":self.S if "S" in self.properties_to_save else [],
+                     "H":self.H if "H" in self.properties_to_save else [],
+                     "U":self.U if "U" in self.properties_to_save else [],
                      "C_save":self.C_save,
                      "save_every_n_steps":self.save_every_n_steps,
                      "hamiltonian_scheme": self.hamiltonian_scheme,
