@@ -18,5 +18,6 @@ __all__ = ["cp2k",
            "psi4",
            "pyscf",
            "qe",
+           "vasp",
            "xyz"
            ]
