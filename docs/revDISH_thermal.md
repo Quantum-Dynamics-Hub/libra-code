@@ -12,9 +12,9 @@ The dynamics driver rebuilds the density matrices after projection and invokes
 the selected bare TSH proposal algorithm. The existing acceptance gate then
 uses the incoming active surface and proposed target energies. Option 31 uses
 `exp[-(E_target-E_active)/(k_B T)]` uphill, unity downhill or at equal energy,
-and the existing cutoff of zero when the exponent exceeds 50. Set
-`use_boltz_factor=0` with option 31; the driver rejects conflicting settings to
-prevent applying the thermal factor in both the proposal and acceptance.
+and the existing cutoff of zero when the exponent exceeds 50. The deprecated `use_boltz_factor` input is unnecessary. For revDISH option 31,
+the driver disables legacy proposal weighting internally so that bare schemes
+which still read that flag cannot apply a second thermal factor.
 
 On an event step, a rejected switch restores the incoming active label and
 collapses the wavefunction onto that state. Its pre-projection phase is retained
@@ -65,7 +65,13 @@ PYTHONPATH=_build/src:src /home/alexvakimov/SOFTWARE/Conda/envs/libra/bin/python
 ```
 
 Tested extension: `/home/alexvakimov/SOFTWARE/libra/_build/src/liblibra_core.so`.
-SHA256: `3b9899aaf73f4b62d0344244cd30159b8a5c9e3d185a995be7cf964756f41f75`.
+SHA256: `6ddef60b1b728a89b130436049e9aed5f200f3511ee63239c1a731dea04abb7e`.
 Build and check logs are saved in the analysis workspace under
 `dish_regression_results/multistate_acceptance_v1/`.
 No system installation or production runs were performed.
+
+The checks also support pytest without executing dynamics during collection:
+`PYTHONPATH=_build/src:src python -m pytest -q unittests/check_revdish_acceptance.py`.
+
+After the deprecated-flag fix, rebuilding succeeded and pytest reports four
+passed checks. The test inputs omit the deprecated flag.

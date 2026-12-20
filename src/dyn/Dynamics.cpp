@@ -1874,8 +1874,9 @@ void compute_dynamics(dyn_variables &dyn_var, bp::dict dyn_params,
   if(prms.decoherence_algo == 7){
     if(prms.rep_tdse != 1 || prms.rep_sh != 1)
       throw std::invalid_argument("revDISH requires adiabatic amplitudes and active states");
-    if(prms.hop_acceptance_algo == 31) // && prms.use_boltz_factor != 0)
-      throw std::invalid_argument("revDISH option 31 requires use_boltz_factor=0: apply acceptance only once");
+    // Legacy proposal weighting is deprecated: option 31 applies the thermal
+    // factor only in accept_hops, including for bare schemes that still read it.
+    if(prms.hop_acceptance_algo == 31) prms.use_boltz_factor = 0;
     dish_incoming_amplitudes = *dyn_var.ampl_adi;
   }
 
