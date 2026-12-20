@@ -30,6 +30,7 @@
 #include "dyn_control_params.h"
 #include "dyn_ham.h"
 #include "dyn_variables.h"
+#include <stdexcept>
 #include "electronic/libelectronic.h"
 
 /// liblibra namespace
@@ -1868,6 +1869,15 @@ void compute_dynamics(dyn_variables &dyn_var, bp::dict dyn_params,
   }
 
   //============ Apply pre-TSH decoherence corrections ==================
+  vector<int> dish_events;
+  CMATRIX dish_incoming_amplitudes(nadi, ntraj);
+  if(prms.decoherence_algo == 7){
+    if(prms.rep_tdse != 1 || prms.rep_sh != 1)
+      throw std::invalid_argument("revDISH requires adiabatic amplitudes and active states");
+    if(prms.hop_acceptance_algo == 31) // && prms.use_boltz_factor != 0)
+      throw std::invalid_argument("revDISH option 31 requires use_boltz_factor=0: apply acceptance only once");
+    dish_incoming_amplitudes = *dyn_var.ampl_adi;
+  }
 
   // SDM and alike methods - only in the adiabatic rep
   if (prms.decoherence_algo == 0) {
@@ -1937,7 +1947,7 @@ void compute_dynamics(dyn_variables &dyn_var, bp::dict dyn_params,
 
   // DISH, rev2023
   else if (prms.decoherence_algo == 7) {
-    dish_rev2023(dyn_var, ham, decoherence_rates, prms, rnd);
+    dish_rev2023(dyn_var, ham, decoherence_rates, prms, rnd, dish_events);
   }
 
 
@@ -2117,9 +2127,27 @@ void compute_dynamics(dyn_variables &dyn_var, bp::dict dyn_params,
         }
       } // SHXF or MQCXF
       else if (prms.decoherence_algo == 7) {
-        ;
-        ;
-      } // DISH rev 2023, nothing to do here
+        // Acceptance has already been applied to the bare TSH proposal once,
+        // using old_states as the incoming active labels. Never redraw here.
+        for(int tr=0; tr<ntraj; ++tr){
+          if(dish_events[tr] < 0) continue; // Ordinary frustrated hops are unchanged.
+          int a = old_states[tr];
+          bool rejected = prop_states[tr] != a && act_states[tr] == a;
+          bool eliminated = prop_states[tr] == a &&
+              std::norm(dyn_var.ampl_adi->get(a,tr)) == 0.0;
+          if(eliminated){
+            cout << "WARNING: revDISH event eliminated active amplitude without a switch"
+                 << "; trajectory=" << tr << "; active=" << a
+                 << "; channel=" << dish_events[tr]
+                 << ". Restoring incoming active pure state.\n";
+          }
+          if(rejected || eliminated){
+            // Recover the incoming phase even if projection removed it.
+            dyn_var.ampl_adi->set(a,tr,dish_incoming_amplitudes.get(a,tr));
+            collapse(*dyn_var.ampl_adi,tr,a,0);
+          }
+        }
+      } // revDISH: accepted/no-switch projections otherwise retain their superposition
 
       // Experimental: instantaneous decoherence in diabatic basis | TODO: check
       // the compatibility with rep_sh==0

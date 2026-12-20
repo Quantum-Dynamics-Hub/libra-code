@@ -128,6 +128,10 @@ vector<int> dish(dyn_variables& dyn_var, nHamiltonian& ham,
 void dish_rev2023(dyn_variables& dyn_var, nHamiltonian& ham,
                   vector<MATRIX>& decoherence_rates,
                   dyn_control_params& prms,Random& rnd);
+// Returns selected event channels (-1 means no event) for post-hop handling.
+void dish_rev2023(dyn_variables& dyn_var, nHamiltonian& ham,
+                  vector<MATRIX>& decoherence_rates, dyn_control_params& prms,
+                  Random& rnd, vector<int>& events);
 
 /*
 int ida(CMATRIX& Coeff, int old_st, int new_st, double E_old, double E_new, double T, double ksi);

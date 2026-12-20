@@ -305,6 +305,13 @@ vector<int> dish(dyn_variables& dyn_var, nHamiltonian& ham,
 void dish_rev2023(dyn_variables& dyn_var, nHamiltonian& ham, 
                   vector<MATRIX>& decoherence_rates,
                   dyn_control_params& prms,Random& rnd){
+  vector<int> events;
+  dish_rev2023(dyn_var, ham, decoherence_rates, prms, rnd, events);
+}
+
+void dish_rev2023(dyn_variables& dyn_var, nHamiltonian& ham,
+                  vector<MATRIX>& decoherence_rates,
+                  dyn_control_params& prms, Random& rnd, vector<int>& events){
 
   CMATRIX& Coeff = *dyn_var.ampl_adi;
   vector<int> act_states = dyn_var.act_states;
@@ -340,6 +347,8 @@ void dish_rev2023(dyn_variables& dyn_var, nHamiltonian& ham,
   vector<int> decohered_states( decoherence_event(coherence_time, coherence_interval, prms.dish_decoherence_event_option, prms.dt, rnd) );
 
 
+  events = decohered_states; // Step-local control flow, not diagnostic state.
+
   // Handle
   for(traj=0; traj < ntraj; traj++){
 
@@ -360,7 +369,7 @@ void dish_rev2023(dyn_variables& dyn_var, nHamiltonian& ham,
 
       /// with the |c_istate|^2 probability, collapse onto this state
       /// with the 1 - |c_istate|^2 probability project out this state
-      if(ksi<=prob){  collapse(Coeff, traj, istate, collapse_option);  }
+      if(ksi < prob){  collapse(Coeff, traj, istate, collapse_option);  }
       else{   project_out(Coeff, traj, istate);    }
 
     }// decoherence event is found
