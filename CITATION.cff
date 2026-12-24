@@ -30,7 +30,7 @@ authors:
     given-names: Kosuke
     affiliation: Toyota Central Research and Development Laboratories
     orcid: 0000-0003-3293-2809
-  - familiy-names: Gu
+  - family-names: Gu
     given-names: Jieyang
     email: jieyanggu792@gmail.com 
   - family-names: Suarez
@@ -129,12 +129,11 @@ keywords:
   - DVR
   - Ehrenfest
   - QTAG
-  - quantum trajectories
   - decoherence corrections
   - decoherence-induced surface hopping (DISH)
   - simplified decay of mixing (SDM)
   - energy-based decoherence correction (EDC)
-  - instantaneous decoherence at attemepted hops (IDA)
+  - instantaneous decoherence at attempted hops (IDA)
   - state tracking
   - phase corrections
   - local diabatization
