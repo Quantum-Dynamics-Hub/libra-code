@@ -30,10 +30,9 @@ authors:
     given-names: Kosuke
     affiliation: Toyota Central Research and Development Laboratories
     orcid: 0000-0003-3293-2809
-  - familiy-names: Jieyang 
-    given-names: Gu
-    email: jieyanggu792@gmail.com
-    orcid: 
+  - familiy-names: Gu
+    given-names: Jieyang
+    email: jieyanggu792@gmail.com 
   - family-names: Suarez
     given-names: Victor
     email: suarez.a.victor@gmail.com
@@ -149,6 +148,6 @@ keywords:
   - MOPAC
   - Quantum Espresso
 license: GPL-3.0+
-version: 5.13.0
-date-released: 2026-12-23
+version: 5.13.1
+date-released: 2026-12-24
 
