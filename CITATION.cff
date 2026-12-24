@@ -83,6 +83,12 @@ authors:
     given-names: Jain
     orcid: 0000-0003-4108-9112
     affiliation: Indian Institute of Technology Bombay
+  - family-names: Diana Marlen
+    given-names: Castaneda Bagatella
+    orcid: 0009-0002-2937-6311
+  - family-names: Victor Manuel
+    given-names: Freixas Lemus
+    orcid: 0000-0003-1733-4827
 
 repository-code: https://github.com/Quantum-Dynamics-Hub/libra-code
 repository: https://github.com/compchem-cybertraining/Tutorials_Libra
@@ -98,7 +104,26 @@ keywords:
   - HEOM
   - DVR
   - Ehrenfest
+  - QTAG
+  - quantum trajectories
+  - decoherence corrections
+  - decoherence-induced surface hopping (DISH)
+  - simplified decay of mixing (SDM)
+  - energy-based decoherence correction (EDC)
+  - instantaneous decoherence at attemepted hops (IDA)
+  - state tracking
+  - phase corrections
+  - local diabatization
+  - local diabatic representation
+  - model Hamiltonians
+  - Bohmian
+  - CP2K
+  - DFTB+
+  - VASP
+  - OpenMolcas
+  - MOPAC
+  - Quantum Espresso
 license: GPL-3.0+
-version: 5.12.0
-date-released: 2026-03-22
+version: 5.13.0
+date-released: 2026-12-23
 
