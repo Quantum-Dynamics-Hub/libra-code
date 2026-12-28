@@ -322,9 +322,9 @@ def compute_cube_ks_overlaps(cubefiles_prev, params):
         # Using concurrency to compute the integration and overlap matrices
         with concurrent.futures.ThreadPoolExecutor(max_workers=nprocs) as executor:
             # <psi_alp(t-1)|psi_alp(t)>
-            int_1 = executor.submit(integrate_cube_set, alp_cubes_prev, alp_cubes_curr, dv)
+            int_1 = executor.submit(integrate_cube_set, alp_cubes_curr, alp_cubes_prev, dv)
             # <psi_bet(t-1)|psi_bet(t)>
-            int_2 = executor.submit(integrate_cube_set, bet_cubes_prev, bet_cubes_curr, dv)
+            int_2 = executor.submit(integrate_cube_set, bet_cubes_curr, bet_cubes_prev, dv)
             # <psi_alp(t-1)|psi_alp(t-1)>
             int_3 = executor.submit(integrate_cube_set, alp_cubes_prev, alp_cubes_prev, dv)
             # <psi_bet(t-1)|psi_bet(t-1)>
@@ -353,7 +353,7 @@ def compute_cube_ks_overlaps(cubefiles_prev, params):
             # <psi(t)|psi(t)>
             int_2 = executor.submit(integrate_cube_set, cubefiles_curr, cubefiles_curr, dv)
             # <psi(t-1)|psi(t)>
-            int_3 = executor.submit(integrate_cube_set, cubefiles_prev, cubefiles_curr, dv)
+            int_3 = executor.submit(integrate_cube_set, cubefiles_curr, cubefiles_prev, dv)
 
         # Extracting the results
         S_prev = int_1.result()
@@ -387,6 +387,7 @@ def reindex_cp2k_sd_states(
     """
     ks_orbital_homo_index: Index of the homo ks orbital, from 1
     ks_orbital_indicies: Range of the considered ks orbtials. Ex) [8,9,10,11], where 9 is homo orbtial index (from 1)
+    ks_beta_homo_index (int): Beta HOMO index for format 1; 0 uses the alpha HOMO index.
     sd_basis_states( list of lists of lists ): A list of Slater determinants, where each slater determinant is a excitation in the Kohn-Sham
                                                basis. This function assumes that all Kohn-Sham excitations are for alpha electrons. To
                                                differentiate between alpha and beta excitations, elements of sd_basis_states contain spin
@@ -424,6 +425,8 @@ def reindex_cp2k_sd_states(
         if ks_orbital_indicies[i] == ks_orbital_homo_index:
             alp_homo_matrix_index = i
     if sd_format == 1:  # isUKS=True
+        if ks_beta_homo_index == 0:
+            ks_beta_homo_index = ks_orbital_homo_index
         n_beta_ks_orbs = len(ks_orbital_indicies)
         beta_homo_matrix_index = 0
         for i in range(n_beta_ks_orbs):
@@ -460,7 +463,8 @@ def reindex_cp2k_sd_states(
             excitations.append([initial_ks_orb, final_ks_orb])
 
         elif sd_basis_states[j][1] == "bet":
-            excitations.append([-initial_ks_orb, -final_ks_orb])
+            beta_offset = n_alp_ks_orbs if sd_format == 1 else 0
+            excitations.append([-(initial_ks_orb + beta_offset), -(final_ks_orb + beta_offset)])
 
     # print( "excitations = ", excitations )
     # sys.exit(0)
@@ -468,15 +472,8 @@ def reindex_cp2k_sd_states(
     # Form ground-state SD first
     sd_basis = [[]]
     if sd_format == 1:
-        for i in range(1, len(ks_orbital_indicies)):
-            if i < alp_homo_matrix_index + 2:
-                sd_basis[0].append(i)
-            if i < beta_homo_matrix_index + 2:
-                sd_basis[0].append(-i)
-        # for i in range( 1, num_occ_alpha ):
-        #    sd_basis[0].append( i )
-        # for i in range( 1, num_occ_beta ):
-        #    sd_basis[0].append( -i )
+        sd_basis[0].extend(range(1, alp_homo_matrix_index + 2))
+        sd_basis[0].extend(-(n_alp_ks_orbs + i) for i in range(1, beta_homo_matrix_index + 2))
 
     elif sd_format == 2:
         for i in range(1, len(ks_orbital_indicies)):
